@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ייבוא קבלות — 07/04/2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--accent:#2d6a4f;--accent-l:#e8f5ee;--accent2:#c0392b;--accent2-l:#fdecea;--accent3:#b7791f;--border:#e0ddd5;--bg:#f7f5f0;--card:#fff;--text:#1a1a1a;--text2:#555550;--text3:#9a9890;--mono:'Space Mono',monospace;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Heebo',sans-serif;background:var(--bg);color:var(--text);max-width:480px;margin:0 auto;padding:16px 16px 40px;}
+h1{font-size:18px;font-weight:700;margin-bottom:2px;}
+.sub{font-size:12px;color:var(--text3);margin-bottom:16px;}
+.total-card{background:var(--accent);color:#fff;border-radius:12px;padding:14px 16px;margin-bottom:16px;}
+.total-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.sum-label{font-size:11px;opacity:.75;margin-bottom:2px;}
+.sum-num{font-family:var(--mono);font-size:22px;font-weight:700;}
+.saving-row{display:flex;justify-content:space-between;background:rgba(255,255,255,.15);border-radius:7px;padding:7px 10px;font-size:12px;}
+.saving-label{opacity:.8;}
+.saving-num{font-family:var(--mono);font-weight:700;}
+.store-section{margin-bottom:20px;}
+.store-header{background:var(--card);border:1px solid var(--border);border-radius:10px 10px 0 0;padding:11px 14px;border-bottom:2px solid var(--accent);display:flex;justify-content:space-between;align-items:center;}
+.store-name{font-size:14px;font-weight:700;color:var(--accent);}
+.store-meta{font-size:11px;color:var(--text3);margin-top:1px;}
+.store-amounts{text-align:left;}
+.store-paid{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--accent3);}
+.store-saving{font-size:10px;color:var(--accent);margin-top:1px;}
+.item-row{background:var(--card);border:1px solid var(--border);border-top:none;padding:9px 13px;display:flex;align-items:center;gap:9px;}
+.item-row:last-child{border-radius:0 0 10px 10px;}
+.item-emoji{font-size:18px;width:26px;text-align:center;flex-shrink:0;}
+.item-info{flex:1;min-width:0;}
+.item-name{font-size:13px;font-weight:500;}
+.item-meta{font-size:10px;color:var(--text3);margin-top:1px;}
+.cat-badge{font-size:9px;padding:1px 5px;border-radius:3px;margin-left:3px;}
+.cat-produce{background:#fef3e2;color:#b7791f;}
+.cat-dairy{background:#e8f5ee;color:#2d6a4f;}
+.cat-meat{background:#fdecea;color:#c0392b;}
+.cat-pantry{background:#e8f2fa;color:#1a6496;}
+.cat-cleaning{background:#f0ecfb;color:#6b4fbb;}
+.cat-other{background:#f0ede6;color:#9a9890;}
+.item-prices{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0;}
+.price-paid{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent3);}
+.price-regular{font-family:var(--mono);font-size:10px;color:var(--text3);text-decoration:line-through;}
+.discount-tag{font-size:9px;background:var(--accent2-l);color:var(--accent2);padding:1px 5px;border-radius:3px;font-weight:600;}
+.btn{width:100%;padding:14px;border-radius:10px;border:none;font-size:15px;font-weight:700;font-family:'Heebo',sans-serif;cursor:pointer;transition:all .2s;margin-top:12px;}
+.btn-import{background:var(--accent);color:#fff;box-shadow:0 3px 12px rgba(45,106,79,.25);}
+.btn-import:hover{opacity:.9;}
+.btn-open{background:var(--bg);border:1.5px solid var(--accent)!important;color:var(--accent);margin-top:10px;}
+.result{background:var(--accent-l);border:1px solid rgba(45,106,79,.3);border-radius:10px;padding:14px;margin-top:12px;font-size:13px;color:var(--accent);display:none;text-align:center;font-weight:600;line-height:1.8;}
+.result.error{background:var(--accent2-l);border-color:rgba(192,57,43,.3);color:var(--accent2);}
+</style>
+</head>
+<body>
+
+<h1>📥 ייבוא קבלות — 07/04/2026</h1>
+<div class="sub">שתי קניות · רמי לוי + משק פיין</div>
+
+<div class="total-card">
+  <div class="total-row">
+    <div><div class="sum-label">שולם בפועל (שתי קניות)</div><div class="sum-num" id="grandPaid">—</div></div>
+    <div style="text-align:left"><div class="sum-label">מחיר מלא</div><div class="sum-num" id="grandFull">—</div></div>
+  </div>
+  <div class="saving-row">
+    <span class="saving-label">✂️ חסכת בקניות היום</span>
+    <span class="saving-num" id="grandSaving">—</span>
+  </div>
+</div>
+
+<div id="storeList"></div>
+
+<button class="btn btn-import" id="importBtn" onclick="importAll()">📥 ייבא הכל למלאי פנטרי</button>
+<div class="result" id="result"></div>
+<button class="btn btn-open" id="openBtn" style="display:none" onclick="window.location.href='index.html'">פתח את פנטרי ←</button>
+
+<script>
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#x27;');}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function safeNum(v,mn,mx,fb){const n=parseFloat(v);return isNaN(n)?fb:Math.min(mx,Math.max(mn,n));}
+const VALID_CATS=['dairy','produce','meat','fish','bakery','pantry','frozen','beverages','cleaning','hygiene','other'];
+const CAT_HE={dairy:'חלב',produce:'ירקות/פירות',meat:'בשר',fish:'דגים',pantry:'יבש',cleaning:'ניקיון',other:'אחר'};
+
+// ══════════════════════════════════════════════════════════
+// רמי לוי — נתניה, פתקית 825, 07/04/2026
+// price = מחיר רגיל ליחידה
+// pricePaid = מחיר ששולם בפועל ליחידה (אחרי הנחה)
+// discount = סכום ההנחה הכולל על הפריט
+// ══════════════════════════════════════════════════════════
+const RAMI_LEVY = [
+  // 21.60 ללא הנחה
+  {name:"חלב טרי 3% 1 ליטר רמי לוי",   qty:3, unit:"unit", price:7.20,  pricePaid:7.20,   discount:0,     category:"dairy",    emoji:"🥛", minQty:2},
+  // 232.85 − 58.26 = 174.59 ל-1 יח׳ (מחיר ק"ג מבצע 89.90)
+  {name:"פילה סלמון שלם טרי",            qty:1, unit:"unit", price:119.90, pricePaid:174.59, discount:58.26, category:"fish",     emoji:"🐟", minQty:1},
+  // 23.60 − 3.60 = 20.00 ל-4 יח׳ = 5.00 ליח׳
+  {name:"יוגורט חלבון גו 20",            qty:4, unit:"unit", price:5.90,  pricePaid:5.00,   discount:3.60,  category:"dairy",    emoji:"🥛", minQty:1},
+  // 21.90 − 4.00 = 17.90 ליח׳
+  {name:"מגבות נייר כפול 6 יח׳",         qty:1, unit:"unit", price:21.90, pricePaid:17.90,  discount:4.00,  category:"cleaning", emoji:"🧻", minQty:1},
+  // 14.90 − 2.90 = 12.00 ליח׳
+  {name:"סלט חצילים פיקנטי אחלה",        qty:1, unit:"unit", price:14.90, pricePaid:12.00,  discount:2.90,  category:"pantry",   emoji:"🫙", minQty:1},
+  // 23.60 ללא הנחה = 5.90 ליח׳
+  {name:"קוטג׳ תנובה 5%",                qty:4, unit:"unit", price:5.90,  pricePaid:5.90,   discount:0,     category:"dairy",    emoji:"🥛", minQty:1},
+  // 17.40 ללא הנחה = 5.80 ליח׳
+  {name:"גבינה לבנה תנובה 5%",           qty:3, unit:"unit", price:5.80,  pricePaid:5.80,   discount:0,     category:"dairy",    emoji:"🧀", minQty:1},
+  // 19.50 ללא הנחה
+  {name:"נעם גבינה צהובה לייט",          qty:1, unit:"unit", price:19.50, pricePaid:19.50,  discount:0,     category:"dairy",    emoji:"🧀", minQty:1},
+  // 11.50 − 3.60 = 7.90 ליח׳
+  {name:"כדור מוצרלה פיראוס",            qty:1, unit:"unit", price:11.50, pricePaid:7.90,   discount:3.60,  category:"dairy",    emoji:"🧀", minQty:1},
+  // 14.90 − 4.00 = 10.90 ליח׳
+  {name:"גבינה מוצרלה בייבי פיראוס",     qty:1, unit:"unit", price:14.90, pricePaid:10.90,  discount:4.00,  category:"dairy",    emoji:"🧀", minQty:1},
+  // 18.10 ללא הנחה
+  {name:"גבינה בולגרית למריחה",          qty:1, unit:"unit", price:18.10, pricePaid:18.10,  discount:0,     category:"dairy",    emoji:"🧀", minQty:1},
+  // 15.90 − 1.00 = 14.90 ליח׳
+  {name:"לאבנה סחוג 5% גד",             qty:1, unit:"unit", price:15.90, pricePaid:14.90,  discount:1.00,  category:"dairy",    emoji:"🧀", minQty:1},
+  // 11.90 ללא הנחה
+  {name:"חומוס עם טחינה צבר",            qty:1, unit:"unit", price:11.90, pricePaid:11.90,  discount:0,     category:"pantry",   emoji:"🫙", minQty:1},
+  // 14.90 − 2.90 = 12.00 ליח׳
+  {name:"סלט כרוב אדום אחלה",            qty:1, unit:"unit", price:14.90, pricePaid:12.00,  discount:2.90,  category:"pantry",   emoji:"🥗", minQty:1},
+  // 27.90 − 8.00 = 19.90 ליח׳
+  {name:"נקניקיות וינר טירת צבי",        qty:1, unit:"unit", price:27.90, pricePaid:19.90,  discount:8.00,  category:"meat",     emoji:"🌭", minQty:1},
+  // 25.50 ללא הנחה
+  {name:"גבינה צהובה עמק 28%",           qty:1, unit:"unit", price:25.50, pricePaid:25.50,  discount:0,     category:"dairy",    emoji:"🧀", minQty:1},
+  // 24.00 − 12.10 = 11.90 ל-3 יח׳ = 3.97 ליח׳
+  {name:"כיסוי ניילון עם גומי עלמה",     qty:3, unit:"unit", price:8.00,  pricePaid:3.97,   discount:12.10, category:"other",    emoji:"📦", minQty:1},
+  // 26.90 − 2.00 = 24.90 ליח׳
+  {name:"פסטרמה הודו ברביקיו",           qty:1, unit:"unit", price:26.90, pricePaid:24.90,  discount:2.00,  category:"meat",     emoji:"🥩", minQty:1},
+  // 119.60 − 19.60 = 100.00 ל-4 יח׳ = 25.00 ליח׳
+  {name:"קציצה טעם מרוקאי 500ג",         qty:4, unit:"unit", price:29.90, pricePaid:25.00,  discount:19.60, category:"meat",     emoji:"🥩", minQty:1},
+  // 21.90 − 2.00 = 19.90 ליח׳
+  {name:"דבש טהור לחיץ 400ג",            qty:1, unit:"unit", price:21.90, pricePaid:19.90,  discount:2.00,  category:"pantry",   emoji:"🍯", minQty:1},
+  // 5.90 ללא הנחה
+  {name:"חומץ רכיבים",                   qty:1, unit:"unit", price:5.90,  pricePaid:5.90,   discount:0,     category:"pantry",   emoji:"🫙", minQty:1},
+  // 12.90 − 3.00 = 9.90 ליח׳
+  {name:"מאסטר שף רוטב צ׳ילי",          qty:1, unit:"unit", price:12.90, pricePaid:9.90,   discount:3.00,  category:"pantry",   emoji:"🫙", minQty:1},
+  // 7.80 ללא הנחה = 3.90 ליח׳
+  {name:"תפוצ׳יפס קראנצ׳",              qty:2, unit:"unit", price:3.90,  pricePaid:3.90,   discount:0,     category:"pantry",   emoji:"🥔", minQty:1},
+  // 39.90 ללא הנחה
+  {name:"שווארמה פרגית להקפצה",          qty:1, unit:"unit", price:39.90, pricePaid:39.90,  discount:0,     category:"meat",     emoji:"🍗", minQty:1},
+];
+
+// ══════════════════════════════════════════════════════════
+// משק פיין — 07/04/2026, ₪318.48 — ירקות/פירות בק"ג
+// אין הנחות נפרדות — מחיר לק"ג הוא המחיר בפועל
+// ══════════════════════════════════════════════════════════
+const MESHEK_FINE = [
+  {name:"עגבניות שרי",    qty:2.230, unit:"kg", price:26.90, pricePaid:26.90, discount:0, category:"produce", emoji:"🍅", minQty:0.5},
+  {name:"כוסברה",         qty:1,     unit:"unit",price:4.00,  pricePaid:4.00,  discount:0, category:"produce", emoji:"🌿", minQty:1},
+  {name:"צנוניות",        qty:1,     unit:"unit",price:5.90,  pricePaid:5.90,  discount:0, category:"produce", emoji:"🌱", minQty:1},
+  {name:"אבוקדו",         qty:1.626, unit:"kg", price:14.90, pricePaid:14.90, discount:0, category:"produce", emoji:"🥑", minQty:0.5},
+  {name:"בננה",           qty:2.015, unit:"kg", price:12.90, pricePaid:12.90, discount:0, category:"produce", emoji:"🍌", minQty:0.5},
+  {name:"עגבניות שף",     qty:1.696, unit:"kg", price:13.90, pricePaid:13.90, discount:0, category:"produce", emoji:"🍅", minQty:0.5},
+  {name:"שמיר",           qty:1.540, unit:"kg", price:10.90, pricePaid:10.90, discount:0, category:"produce", emoji:"🌿", minQty:0.3},
+  {name:"לימון",          qty:0.360, unit:"kg", price:8.90,  pricePaid:8.90,  discount:0, category:"produce", emoji:"🍋", minQty:0.3},
+  {name:"לימון ספרי",     qty:0.691, unit:"kg", price:11.90, pricePaid:11.90, discount:0, category:"produce", emoji:"🍋", minQty:0.3},
+  {name:"לימון ארגנטינאי",qty:1.626, unit:"kg", price:6.90,  pricePaid:6.90,  discount:0, category:"produce", emoji:"🍋", minQty:0.5},
+  {name:"ציפס אמריקאי",   qty:1,     unit:"unit",price:28.90, pricePaid:28.90, discount:0, category:"produce", emoji:"🥔", minQty:1},
+  {name:"בצל יבש",        qty:1,     unit:"unit",price:4.00,  pricePaid:4.00,  discount:0, category:"produce", emoji:"🧅", minQty:1},
+  {name:"שעועית ירוקה",   qty:0.446, unit:"kg", price:12.90, pricePaid:12.90, discount:0, category:"produce", emoji:"🫘", minQty:0.3},
+  {name:"פטריות שמפיניון",qty:1,     unit:"unit",price:5.75,  pricePaid:5.75,  discount:0, category:"produce", emoji:"🍄", minQty:1},
+  {name:"ציפס 500ג",      qty:1,     unit:"unit",price:19.90, pricePaid:19.90, discount:0, category:"produce", emoji:"🥔", minQty:1},
+  {name:"תפוח עץ אדום",   qty:2.745, unit:"kg", price:4.90,  pricePaid:4.90,  discount:0, category:"produce", emoji:"🍎", minQty:0.5},
+  {name:"כרוב לבן",       qty:1.516, unit:"kg", price:6.90,  pricePaid:6.90,  discount:0, category:"produce", emoji:"🥬", minQty:0.5},
+  {name:"תפוח עץ ירוק",   qty:1.340, unit:"kg", price:5.50,  pricePaid:5.50,  discount:0, category:"produce", emoji:"🍏", minQty:0.5},
+  {name:"כרוב אדום",      qty:2.121, unit:"kg", price:6.90,  pricePaid:6.90,  discount:0, category:"produce", emoji:"🥬", minQty:0.5},
+  {name:"פלפל צבעוני",    qty:0.540, unit:"kg", price:14.90, pricePaid:14.90, discount:0, category:"produce", emoji:"🫑", minQty:0.3},
+];
+
+const STORES = [
+  {name:'רמי לוי', emoji:'🛒', date:'07/04', month:'2026-04', total:647.89, items:RAMI_LEVY},
+  {name:'משק פיין', emoji:'🌿', date:'07/04', month:'2026-04', total:318.48, items:MESHEK_FINE}
+];
+
+// ── Compute totals ──
+function totalFull(items){return items.reduce((s,i)=>s+i.price*i.qty,0);}
+function totalPaid(items){return items.reduce((s,i)=>s+(i.pricePaid*i.qty),0);}
+function totalDiscount(items){return items.reduce((s,i)=>s+i.discount,0);}
+
+const allItems = [...RAMI_LEVY, ...MESHEK_FINE];
+document.getElementById('grandPaid').textContent   = '₪' + (647.89+318.48).toFixed(2);
+document.getElementById('grandFull').textContent   = '₪' + (totalFull(allItems)).toFixed(0);
+document.getElementById('grandSaving').textContent = '₪' + totalDiscount(RAMI_LEVY).toFixed(2);
+
+// ── Render ──
+document.getElementById('storeList').innerHTML = STORES.map(store => {
+  const storePaid     = store.items.reduce((s,i)=>s+(i.pricePaid*i.qty),0);
+  const storeFull     = totalFull(store.items);
+  const storeSaving   = totalDiscount(store.items);
+  return `<div class="store-section">
+    <div class="store-header">
+      <div>
+        <div class="store-name">${store.emoji} ${esc(store.name)}</div>
+        <div class="store-meta">${store.items.length} פריטים · ${esc(store.date)}</div>
+      </div>
+      <div class="store-amounts">
+        <div class="store-paid">₪${store.total.toFixed(2)}</div>
+        ${storeSaving>0 ? `<div class="store-saving">חסכת ₪${storeSaving.toFixed(2)}</div>` : ''}
+      </div>
+    </div>
+    ${store.items.map(item => {
+      const hasDiscount = item.discount > 0;
+      const qStr = item.unit==='kg'
+        ? parseFloat(item.qty).toFixed(3).replace(/\.?0+$/,'') + ' ק"ג'
+        : item.qty + ' יח׳';
+      return `<div class="item-row">
+        <div class="item-emoji">${item.emoji}</div>
+        <div class="item-info">
+          <div class="item-name">${esc(item.name)}</div>
+          <div class="item-meta">
+            <span class="cat-badge cat-${esc(item.category)}">${esc(CAT_HE[item.category]||item.category)}</span>
+            ${esc(qStr)}${item.unit==='kg' ? ' · ₪'+item.pricePaid+'/ק"ג' : ''}
+          </div>
+        </div>
+        <div class="item-prices">
+          <div class="price-paid">₪${(item.pricePaid*item.qty).toFixed(2)}</div>
+          ${hasDiscount ? `<div class="price-regular">₪${(item.price*item.qty).toFixed(2)}</div>
+          <div class="discount-tag">−₪${item.discount.toFixed(2)}</div>` : ''}
+        </div>
+      </div>`;
+    }).join('')}
+  </div>`;
+}).join('');
+
+// ── Import ──
+function importAll() {
+  try {
+    const raw = localStorage.getItem('pantry_v3');
+    let state = raw ? JSON.parse(raw) : {
+      inventory:[], shopping:[], history:[], purchaseLog:[],
+      settings:{apiKey:'',budget:2000,store:'',members:['דימה','מרינה','מיכל','עמית','מעיין']},
+      activeMember:'דימה'
+    };
+    if (!Array.isArray(state.inventory))   state.inventory   = [];
+    if (!Array.isArray(state.purchaseLog)) state.purchaseLog = [];
+    if (!Array.isArray(state.history))     state.history     = [];
+
+    let added = 0, updated = 0;
+    const now = Date.now();
+
+    STORES.forEach(store => {
+      store.items.forEach(item => {
+        const name      = String(item.name).slice(0,80);
+        const qty       = safeNum(item.qty,         0, 9999,  0);
+        const price     = safeNum(item.price,       0, 99999, 0); // מחיר רגיל — לצפי עגלה הבאה
+        const pricePaid = safeNum(item.pricePaid,   0, 99999, 0); // מחיר ששולם — להיסטוריה
+        const unit      = ['unit','kg','liter'].includes(item.unit) ? item.unit : 'unit';
+        const category  = VALID_CATS.includes(item.category) ? item.category : 'other';
+        const emoji     = String(item.emoji||'📦').slice(0,4);
+        const minQty    = safeNum(item.minQty, 0, 999, unit==='kg' ? 0.3 : 1);
+
+        const existing = state.inventory.find(i => i.name.toLowerCase() === name.toLowerCase());
+        if (existing) {
+          existing.qty       = parseFloat((existing.qty + qty).toFixed(3));
+          existing.price     = price;      // מחיר רגיל מעודכן
+          existing.pricePaid = pricePaid;  // מחיר אחרון ששולם
+          updated++;
+        } else {
+          state.inventory.push({ id:uid(), name, qty, minQty, unit, category,
+            price,      // מחיר רגיל — לצפי עגלה הבאה
+            pricePaid,  // מחיר ששולם בפועל — להיסטוריה ולמנוע למידה
+            emoji });
+          added++;
+        }
+        // Purchase log — שומר מחיר בפועל ששולם
+        state.purchaseLog.push({ name, date: now, qty, price: parseFloat((pricePaid * qty).toFixed(2)) });
+      });
+
+      state.history.unshift({
+        id: uid(), date: store.date, month: store.month,
+        store: store.name, items: store.items.length, amount: store.total
+      });
+    });
+
+    localStorage.setItem('pantry_v3', JSON.stringify(state));
+
+    const res = document.getElementById('result');
+    res.style.display = 'block';
+    res.className = 'result';
+    const saving = totalDiscount(RAMI_LEVY).toFixed(2);
+    res.innerHTML =
+      `✓ ${added} מוצרים חדשים נוספו למלאי<br>` +
+      (updated > 0 ? `${updated} מוצרים קיימים עודכנו<br>` : '') +
+      `רמי לוי ₪647.89 + משק פיין ₪318.48 נרשמו בהיסטוריה<br>` +
+      `<span style="color:var(--accent2)">✂️ חסכת ₪${saving} במבצעים</span>`;
+    document.getElementById('importBtn').disabled = true;
+    document.getElementById('importBtn').style.opacity = '.4';
+    document.getElementById('openBtn').style.display = 'block';
+
+  } catch(e) {
+    const res = document.getElementById('result');
+    res.style.display = 'block';
+    res.className = 'result error';
+    res.textContent = 'שגיאה: ' + String(e.message).slice(0,100);
+  }
+}
+</script>
+</body>
+</html>
