@@ -278,6 +278,7 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
 <div class="topbar">
   <div class="topbar-logo">המזווה שלנו<span>ניהול מצרכים משפחתי</span></div>
   <div class="topbar-right">
+    <div class="icon-btn" onclick="syncFromSheets(true)" title="סנכרן עם Google Sheets" id="syncBtn">🔄<span id="syncIndicator" style="position:absolute;top:2px;left:2px;font-size:10px;font-weight:700"></span></div>
     <div class="icon-btn" onclick="openSettings()" title="הגדרות"><span>⚙️</span><div class="settings-dot" id="settingsDot" style="display:none"></div></div>
   </div>
 </div>
@@ -411,6 +412,11 @@ body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:1
     <div class="modal-handle"></div>
     <div class="modal-title">הגדרות</div>
     <div class="form-group">
+      <label class="form-label">🔗 כתובת Google Sheets (Apps Script)</label>
+      <input class="form-input" type="url" id="sSheetsUrl" placeholder="https://script.google.com/macros/s/..." autocomplete="off" spellcheck="false" style="font-size:11px;direction:ltr">
+      <div style="font-size:11px;color:var(--text3);margin-top:5px">מאפשר סנכרון בין כל בני המשפחה · <span style="color:var(--accent);cursor:pointer" onclick="syncFromSheets(true);closeModal('settingsModal')">סנכרן עכשיו</span></div>
+    </div>
+    <div class="form-group">
       <label class="form-label">🔑 מפתח API של Claude</label>
       <input class="form-input" type="password" id="sApiKey" placeholder="sk-ant-..." autocomplete="off" spellcheck="false">
       <div style="font-size:11px;color:var(--text3);margin-top:5px">מ-console.anthropic.com · נשמר מקומית בלבד</div>
@@ -481,7 +487,7 @@ let S = {
   history:   [],
   // purchaseLog: [{itemName, date, amount}] — used for learning
   purchaseLog: [],
-  settings: { apiKey:'', budget:2000, store:'', members:['דימה','מרינה','מיכל','עמית','מעיין'] },
+  settings: { apiKey:'', budget:2000, store:'', members:['דימה','מרינה','מיכל','עמית','מעיין'], sheetsUrl:'' },
   activeCat: 'all',
   activePage: 'inventory',
   activeMember: 'דימה',
@@ -527,11 +533,20 @@ function fmtQty(qty, unit) {
 function defUnit(cat) { return CATS[cat]?.unit || 'unit'; }
 
 // ════════════════════════════════════════════════════════
-// STORAGE — with error handling & schema validation
+// STORAGE — localStorage + Google Sheets sync
 // ════════════════════════════════════════════════════════
+let syncTimer = null;
+let syncStatus = 'idle'; // idle | syncing | error | ok
+
 function save() {
+  // Always save to localStorage first (instant)
   try { localStorage.setItem('pantry_v3', JSON.stringify(S)); }
-  catch(e) { console.warn('Storage save failed:', e); }
+  catch(e) { console.warn('localStorage save failed:', e); }
+  // Debounce sync to Sheets — wait 2s after last change
+  if (S.settings.sheetsUrl) {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => syncToSheets(), 2000);
+  }
 }
 
 function load() {
@@ -539,21 +554,103 @@ function load() {
     const raw = localStorage.getItem('pantry_v3');
     if (!raw) return;
     const d = JSON.parse(raw);
-    // validate arrays before assigning
     if (Array.isArray(d.inventory))    S.inventory    = d.inventory.map(sanitizeItem);
     if (Array.isArray(d.shopping))     S.shopping     = d.shopping.map(sanitizeShopItem);
     if (Array.isArray(d.history))      S.history      = d.history.slice(0, 500);
     if (Array.isArray(d.purchaseLog))  S.purchaseLog  = d.purchaseLog.slice(0, 2000);
     if (d.settings && typeof d.settings === 'object') {
-      S.settings.apiKey  = typeof d.settings.apiKey === 'string'  ? d.settings.apiKey  : '';
-      S.settings.budget  = safeNum(d.settings.budget, 0, 999999, 2000);
-      S.settings.store   = typeof d.settings.store === 'string'   ? d.settings.store   : '';
-      S.settings.members = Array.isArray(d.settings.members)
+      S.settings.apiKey     = typeof d.settings.apiKey === 'string'     ? d.settings.apiKey     : '';
+      S.settings.sheetsUrl  = typeof d.settings.sheetsUrl === 'string'  ? d.settings.sheetsUrl  : '';
+      S.settings.budget     = safeNum(d.settings.budget, 0, 999999, 2000);
+      S.settings.store      = typeof d.settings.store === 'string'      ? d.settings.store      : '';
+      S.settings.members    = Array.isArray(d.settings.members)
         ? d.settings.members.map(m=>String(m).slice(0,20)).slice(0,20)
         : S.settings.members;
     }
     if (typeof d.activeMember === 'string') S.activeMember = d.activeMember;
   } catch(e) { console.warn('Storage load failed:', e); }
+}
+
+// ── Sync TO Sheets (push) ──
+async function syncToSheets() {
+  if (!S.settings.sheetsUrl) return;
+  // Security: only allow apps.googleusercontent.com script URLs
+  if (!S.settings.sheetsUrl.includes('script.google.com') &&
+      !S.settings.sheetsUrl.includes('googleusercontent.com')) {
+    console.warn('Invalid sheets URL'); return;
+  }
+  setSyncStatus('syncing');
+  try {
+    const res = await fetch(S.settings.sheetsUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({
+        action: 'saveAll',
+        member: S.activeMember,
+        inventory: S.inventory,
+        shopping:  S.shopping,
+        history:   S.history.slice(0, 100)
+      })
+    });
+    const data = await res.json();
+    setSyncStatus(data.ok ? 'ok' : 'error');
+  } catch(e) {
+    setSyncStatus('error');
+    console.warn('Sheets sync failed:', e);
+  }
+}
+
+// ── Sync FROM Sheets (pull) ──
+async function syncFromSheets(showToast = true) {
+  if (!S.settings.sheetsUrl) {
+    showToast && showToast('נא להגדיר כתובת Google Sheets בהגדרות', 'error');
+    return;
+  }
+  if (!S.settings.sheetsUrl.includes('script.google.com') &&
+      !S.settings.sheetsUrl.includes('googleusercontent.com')) {
+    return;
+  }
+  setSyncStatus('syncing');
+  try {
+    const url = S.settings.sheetsUrl + '?action=getAll&t=' + Date.now();
+    const res  = await fetch(url);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'שגיאת שרת');
+
+    if (Array.isArray(data.inventory) && data.inventory.length > 0) {
+      S.inventory = data.inventory.map(sanitizeItem);
+    }
+    if (Array.isArray(data.shopping)) {
+      S.shopping = data.shopping.map(sanitizeShopItem);
+    }
+    if (Array.isArray(data.history)) {
+      S.history = data.history.slice(0, 500);
+    }
+    save();
+    setSyncStatus('ok');
+    if (showToast) showToast('✓ מלאי עודכן מ-Google Sheets', 'success');
+    renderInventory();
+    if (S.activePage === 'shopping') renderShopping();
+    if (S.activePage === 'budget')   renderBudget();
+  } catch(e) {
+    setSyncStatus('error');
+    if (showToast) showToast('שגיאת סנכרון: ' + String(e.message).slice(0,60), 'error');
+  }
+}
+
+function setSyncStatus(status) {
+  syncStatus = status;
+  const el = document.getElementById('syncIndicator');
+  if (!el) return;
+  const map = {
+    idle:    { text:'', color:'transparent' },
+    syncing: { text:'⟳', color:'var(--accent3)' },
+    ok:      { text:'✓', color:'var(--accent)'  },
+    error:   { text:'!', color:'var(--accent2)'  }
+  };
+  const s = map[status] || map.idle;
+  el.textContent = s.text;
+  el.style.color = s.color;
 }
 
 function sanitizeItem(i) {
@@ -1294,9 +1391,10 @@ function saveItem() {
 // SETTINGS
 // ════════════════════════════════════════════════════════
 function openSettings() {
-  document.getElementById('sApiKey').value  = S.settings.apiKey || '';
-  document.getElementById('sBudget').value  = S.settings.budget || 2000;
-  document.getElementById('sStore').value   = S.settings.store  || '';
+  document.getElementById('sSheetsUrl').value = S.settings.sheetsUrl || '';
+  document.getElementById('sApiKey').value    = S.settings.apiKey    || '';
+  document.getElementById('sBudget').value    = S.settings.budget    || 2000;
+  document.getElementById('sStore').value     = S.settings.store     || '';
   renderMemberChips();
   openModal('settingsModal');
 }
@@ -1331,13 +1429,22 @@ function removeMember(idx) {
 }
 
 function saveSettings() {
-  const k = document.getElementById('sApiKey').value.trim();
+  const k   = document.getElementById('sApiKey').value.trim();
+  const url = document.getElementById('sSheetsUrl').value.trim();
   if (k && !k.startsWith('sk-')) { showToast('מפתח API לא תקין','error'); return; }
-  S.settings.apiKey  = k;
-  S.settings.budget  = safeNum(document.getElementById('sBudget').value, 0, 999999, 2000);
-  S.settings.store   = document.getElementById('sStore').value;
+  // Security: validate sheets URL
+  if (url && !url.startsWith('https://script.google.com/')) {
+    showToast('כתובת Sheets לא תקינה','error'); return;
+  }
+  S.settings.apiKey     = k;
+  S.settings.sheetsUrl  = url;
+  S.settings.budget     = safeNum(document.getElementById('sBudget').value, 0, 999999, 2000);
+  S.settings.store      = document.getElementById('sStore').value;
   if (k) { document.getElementById('apiKeyInput').value=k; document.getElementById('settingsDot').style.display='none'; }
-  save(); closeModal('settingsModal'); renderMemberBar(); showToast('✓ הגדרות נשמרו','success');
+  save(); closeModal('settingsModal'); renderMemberBar();
+  showToast('✓ הגדרות נשמרו', 'success');
+  // Auto-sync after saving URL
+  if (url) setTimeout(() => syncFromSheets(false), 500);
 }
 
 // ════════════════════════════════════════════════════════

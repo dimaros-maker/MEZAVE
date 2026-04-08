@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ייבוא חשבונית — קשת טעמים 08/04/2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--accent:#2d6a4f;--accent-l:#e8f5ee;--accent2:#c0392b;--accent2-l:#fdecea;--accent3:#b7791f;--border:#e0ddd5;--bg:#f7f5f0;--card:#fff;--text:#1a1a1a;--text3:#9a9890;--mono:'Space Mono',monospace;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Heebo',sans-serif;background:var(--bg);color:var(--text);max-width:480px;margin:0 auto;padding:16px 16px 40px;}
+h1{font-size:18px;font-weight:700;margin-bottom:2px;}
+.store-badge{display:inline-block;background:var(--accent-l);color:var(--accent);font-size:11px;font-weight:700;padding:3px 10px;border-radius:5px;margin-bottom:6px;}
+.sub{font-size:12px;color:var(--text3);margin-bottom:16px;}
+.summary-card{background:var(--accent);color:#fff;border-radius:12px;padding:14px 16px;margin-bottom:16px;}
+.sum-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px;}
+.sum-label{font-size:11px;opacity:.75;margin-bottom:2px;}
+.sum-num{font-family:var(--mono);font-size:22px;font-weight:700;}
+.saving-row{display:flex;justify-content:space-between;background:rgba(255,255,255,.15);border-radius:7px;padding:7px 10px;font-size:12px;}
+.saving-label{opacity:.8;}
+.saving-num{font-family:var(--mono);font-weight:700;}
+.budget-notice{background:var(--accent-l);border:1px solid rgba(45,106,79,.3);border-radius:9px;padding:12px 14px;margin-bottom:14px;font-size:13px;color:var(--accent);}
+.section-title{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;margin:14px 0 8px;}
+.item-row{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:10px 13px;margin-bottom:7px;display:flex;align-items:center;gap:10px;}
+.item-emoji{font-size:18px;width:26px;text-align:center;flex-shrink:0;}
+.item-info{flex:1;min-width:0;}
+.item-name{font-size:13px;font-weight:500;}
+.item-meta{font-size:10px;color:var(--text3);margin-top:1px;}
+.cat-badge{font-size:9px;padding:1px 5px;border-radius:3px;margin-left:3px;}
+.cat-pantry{background:#e8f2fa;color:#1a6496;}
+.cat-cleaning{background:#f0ecfb;color:#6b4fbb;}
+.cat-other{background:#f0ede6;color:#9a9890;}
+.item-prices{display:flex;flex-direction:column;align-items:flex-end;gap:2px;flex-shrink:0;}
+.price-paid{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--accent3);}
+.price-regular{font-family:var(--mono);font-size:10px;color:var(--text3);text-decoration:line-through;}
+.discount-tag{font-size:9px;background:var(--accent2-l);color:var(--accent2);padding:1px 5px;border-radius:3px;font-weight:600;}
+.btn{width:100%;padding:14px;border-radius:10px;border:none;font-size:15px;font-weight:700;font-family:'Heebo',sans-serif;cursor:pointer;transition:all .2s;margin-top:12px;}
+.btn-import{background:var(--accent);color:#fff;box-shadow:0 3px 12px rgba(45,106,79,.25);}
+.btn-import:hover{opacity:.9;}
+.btn-open{background:var(--bg);border:1.5px solid var(--accent)!important;color:var(--accent);margin-top:10px;}
+.result{background:var(--accent-l);border:1px solid rgba(45,106,79,.3);border-radius:10px;padding:14px;margin-top:12px;font-size:13px;color:var(--accent);display:none;text-align:center;font-weight:600;line-height:1.8;}
+.result.error{background:var(--accent2-l);border-color:rgba(192,57,43,.3);color:var(--accent2);}
+</style>
+</head>
+<body>
+
+<div class="store-badge">🛍️ קשת טעמים — נתניה</div>
+<h1>📥 ייבוא חשבונית</h1>
+<div class="sub">08/04/2026 · 15:21 · חשבונית 6851 · 12 פריטים</div>
+
+<div class="summary-card">
+  <div class="sum-row">
+    <div><div class="sum-label">שולם בפועל</div><div class="sum-num">₪82.60</div></div>
+    <div style="text-align:left"><div class="sum-label">מחיר מלא</div><div class="sum-num">₪102.40</div></div>
+  </div>
+  <div class="saving-row">
+    <span class="saving-label">✂️ חסכת בהנחות</span>
+    <span class="saving-num">₪19.80</span>
+  </div>
+</div>
+
+<div class="budget-notice">
+  💰 התקציב החודשי יעודכן ל-<strong>₪6,000</strong> בעת הייבוא
+</div>
+
+<div class="section-title">פריטים שזוהו</div>
+<div id="itemList"></div>
+
+<button class="btn btn-import" id="importBtn" onclick="importItems()">📥 ייבא למלאי + עדכן תקציב</button>
+<div class="result" id="result"></div>
+<button class="btn btn-open" id="openBtn" style="display:none" onclick="window.location.href='index.html'">פתח את המזווה שלנו ←</button>
+
+<script>
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#x27;');}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function safeNum(v,mn,mx,fb){const n=parseFloat(v);return isNaN(n)?fb:Math.min(mx,Math.max(mn,n));}
+const VALID_CATS=['dairy','produce','meat','fish','bakery','pantry','frozen','beverages','cleaning','hygiene','other'];
+const CAT_HE={pantry:'יבש',cleaning:'ניקיון',other:'אחר'};
+
+// ══════════════════════════════════════════════════════════
+// קשת טעמים — נתניה, חשבונית 6851, 08/04/2026, ₪82.60
+// מינוס = הנחה. פריטים כפולים מאוחדים לכמות.
+// קופונים ושקיות — לא נכנסים למלאי מזון.
+// ══════════════════════════════════════════════════════════
+const ITEMS = [
+  // 2 × חטיף מרבה סלים דלים: מחיר רגיל 12.90, הנחה ~3.00 ליח׳ → שולם ~9.90 ליח׳
+  {name:"חטיף מרבה סלים דלים",  qty:2, unit:"unit", price:12.90, pricePaid:9.90,  discount:6.01, category:"pantry",  emoji:"🥨", minQty:1},
+  // 2 × אטריות טריות עבות 20: מחיר רגיל 6.90, הנחה 1.95 ליח׳ → שולם 4.95 ליח׳
+  {name:"אטריות טריות עבות 20",  qty:2, unit:"unit", price:6.90,  pricePaid:4.95,  discount:3.90, category:"pantry",  emoji:"🍜", minQty:1},
+  // 2 × מלפפון יבנה בחומץ 10: מחיר רגיל 8.90, הנחה 1.95 ליח׳ → שולם 6.95 ליח׳
+  {name:"מלפפון יבנה בחומץ 10",  qty:2, unit:"unit", price:8.90,  pricePaid:6.95,  discount:3.90, category:"pantry",  emoji:"🥒", minQty:1},
+  // 1 × נתחי טונה פילטונה: מחיר רגיל 24.90, הנחה 6.01 → שולם 18.89
+  {name:"נתחי טונה פילטונה",     qty:1, unit:"unit", price:24.90, pricePaid:18.89, discount:6.01, category:"pantry",  emoji:"🐟", minQty:1},
+  // 1 × ספריי דזיטול רב תכלי: ללא הנחה
+  {name:"ספריי דזיטול רב תכלי", qty:1, unit:"unit", price:19.90, pricePaid:19.90, discount:0,    category:"cleaning", emoji:"🧴", minQty:1},
+];
+
+const totalFull = ITEMS.reduce((s,i)=>s+i.price*i.qty, 0);
+const totalPaid = ITEMS.reduce((s,i)=>s+i.pricePaid*i.qty, 0);
+const totalSave = ITEMS.reduce((s,i)=>s+i.discount, 0);
+
+const CAT_CLASS={pantry:'cat-pantry',cleaning:'cat-cleaning',other:'cat-other'};
+
+document.getElementById('itemList').innerHTML = ITEMS.map(item => {
+  const hasDiscount = item.discount > 0;
+  return `<div class="item-row">
+    <div class="item-emoji">${item.emoji}</div>
+    <div class="item-info">
+      <div class="item-name">${esc(item.name)}</div>
+      <div class="item-meta">
+        <span class="cat-badge ${CAT_CLASS[item.category]||'cat-other'}">${esc(CAT_HE[item.category]||item.category)}</span>
+        ${item.qty} יח׳ · ₪${item.pricePaid}/יח׳
+      </div>
+    </div>
+    <div class="item-prices">
+      <div class="price-paid">₪${(item.pricePaid*item.qty).toFixed(2)}</div>
+      ${hasDiscount ? `<div class="price-regular">₪${(item.price*item.qty).toFixed(2)}</div>
+      <div class="discount-tag">−₪${item.discount.toFixed(2)}</div>` : ''}
+    </div>
+  </div>`;
+}).join('');
+
+function importItems() {
+  try {
+    const raw = localStorage.getItem('pantry_v3');
+    let state = raw ? JSON.parse(raw) : {
+      inventory:[], shopping:[], history:[], purchaseLog:[],
+      settings:{apiKey:'',budget:2000,store:'',members:['דימה','מרינה','מיכל','עמית','מעיין'],sheetsUrl:''},
+      activeMember:'דימה'
+    };
+    if (!Array.isArray(state.inventory))   state.inventory   = [];
+    if (!Array.isArray(state.purchaseLog)) state.purchaseLog = [];
+    if (!Array.isArray(state.history))     state.history     = [];
+    if (!state.settings) state.settings = {};
+
+    // ── עדכון תקציב חודשי ל-6,000 ₪ ──
+    state.settings.budget = 6000;
+
+    let added = 0, updated = 0;
+    const now = Date.now();
+
+    ITEMS.forEach(item => {
+      const name      = String(item.name).slice(0,80);
+      const qty       = safeNum(item.qty,       0, 9999,  1);
+      const price     = safeNum(item.price,     0, 99999, 0);
+      const pricePaid = safeNum(item.pricePaid, 0, 99999, 0);
+      const unit      = ['unit','kg','liter'].includes(item.unit) ? item.unit : 'unit';
+      const category  = VALID_CATS.includes(item.category) ? item.category : 'other';
+      const emoji     = String(item.emoji||'📦').slice(0,4);
+      const minQty    = safeNum(item.minQty, 0, 999, 1);
+
+      const existing = state.inventory.find(i => i.name.toLowerCase() === name.toLowerCase());
+      if (existing) {
+        existing.qty       = parseFloat((existing.qty + qty).toFixed(3));
+        existing.price     = price;
+        existing.pricePaid = pricePaid;
+        updated++;
+      } else {
+        state.inventory.push({ id:uid(), name, qty, minQty, unit, category, price, pricePaid, emoji });
+        added++;
+      }
+      state.purchaseLog.push({ name, date: now, qty, price: parseFloat((pricePaid*qty).toFixed(2)) });
+    });
+
+    // ── רשום בהיסטוריה ──
+    state.history.unshift({
+      id: uid(), date: '08/04', month: '2026-04',
+      store: 'קשת טעמים', items: ITEMS.length, amount: 82.60, savedAmount: totalSave.toFixed(2)
+    });
+
+    localStorage.setItem('pantry_v3', JSON.stringify(state));
+
+    const res = document.getElementById('result');
+    res.style.display = 'block';
+    res.className = 'result';
+    res.innerHTML =
+      `✓ ${added} מוצרים חדשים נוספו למלאי<br>` +
+      (updated > 0 ? `${updated} מוצרים קיימים עודכנו<br>` : '') +
+      `קנייה ב<strong>קשת טעמים</strong> ₪82.60 נרשמה<br>` +
+      `✂️ חסכת ₪${totalSave.toFixed(2)} בהנחות<br>` +
+      `💰 תקציב חודשי עודכן ל-<strong>₪6,000</strong>`;
+    document.getElementById('importBtn').disabled = true;
+    document.getElementById('importBtn').style.opacity = '.4';
+    document.getElementById('openBtn').style.display = 'block';
+
+  } catch(e) {
+    const res = document.getElementById('result');
+    res.style.display = 'block';
+    res.className = 'result error';
+    res.textContent = 'שגיאה: ' + String(e.message).slice(0,100);
+  }
+}
+</script>
+</body>
+</html>
